@@ -1,229 +1,114 @@
-"""Build site/data.js from the private Winterdeep knowledge base (run by hand on KriisPC; CI only deploys).
+"""Build site/data.js from the private Winterdeep notes and any other sources (run by hand on KriisPC; CI only deploys).
 
-    python tools/build_data.py [--kb Y:/Claude/Winterdeep]
+    python tools/build_data.py [--kb Y:/Claude/Winterdeep] [--check] [--sources FILE] [--out FILE]
 
-The repo is PUBLIC, so this script publishes campaign content only:
-- no real names or usernames: players become their characters and the DM is "the DM" (the name list is private, see below);
-- no transcripts, quotes, audio or group chat; no "who was present", "uncertain/misheard" or source notes;
-- it fails if any blocked word survives (see BLOCK).
+Data and display are separate:
+- tools/sources.json lists the channels (recording recap, table notes, DM, D&D Beyond ...) and the adapters
+  that read sources (tools/wd/adapters/*.py). Adapters return plain records: what they add to (a session or a
+  page), from which channel, as markdown.
+- This script merges the records (several channels may add to the same session or page), runs every one
+  through the same privacy scrub and markdown renderer (tools/wd/render.py), and writes channel-tagged data.
+- site/app.js decides how it looks: tabs, channel labels and the channel filter.
+
+The repo is PUBLIC, so the build publishes campaign content only:
+- no real names or usernames: players become their characters and the DM is "the DM" (the name list is private,
+  in <kb>/.claude/publish_scrub.json);
+- no transcripts, quotes, audio or group chat (private channels never leave the build); no "who was present",
+  "uncertain/misheard" or source notes;
+- it fails if any blocked word survives.
+--check builds and validates everything but does not write data.js.
 """
-import argparse, html, json, pathlib, re, sys
+import argparse, datetime, importlib, json, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wd import render  # noqa: E402
+
+TOOLS = pathlib.Path(__file__).resolve().parent
+OUT = TOOLS.parent / "site" / "data.js"
+SCHEMA = 2
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--kb", default=r"Y:\Claude\Winterdeep")
-KB = pathlib.Path(ap.parse_args().kb)
-OUT = pathlib.Path(__file__).resolve().parents[1] / "site" / "data.js"
-SESSION_DATES = {f.stem for f in (KB / "sessions").glob("20*.md")}
+ap.add_argument("--check", action="store_true", help="build and validate, but don't write site/data.js")
+ap.add_argument("--sources", default=str(TOOLS / "sources.json"), help="channel and adapter list (default tools/sources.json)")
+ap.add_argument("--out", default=str(OUT), help="where to write (default site/data.js)")
+args = ap.parse_args()
+KB = pathlib.Path(args.kb)
+CFG = json.loads(pathlib.Path(args.sources).read_text(encoding="utf-8"))
+OUT = pathlib.Path(args.out)
+CH = {c["id"]: c for c in CFG["channels"]}
+RANK = {c["id"]: i for i, c in enumerate(CFG["channels"])}
 
-# ---- privacy -------------------------------------------------------------
-# Real names, usernames and other private words live OUTSIDE this public repo, in the private notes:
-#   <kb>/.claude/publish_scrub.json = {"people": [[regex, replacement], ...], "block": "<regex of words that must never be published>"}
-_priv = json.loads((KB / ".claude" / "publish_scrub.json").read_text(encoding="utf-8"))
-PEOPLE = [tuple(p) for p in _priv["people"]]
-BLOCK = re.compile(_priv["block"] + r"|transcript|Whisper", re.I)
-DROP_SECTIONS = re.compile(r"^(quotes|uncertain|conflicts|group chat|recordings that are|sources|.*possibly misheard)", re.I)
-DROP_LINES = re.compile(r"^\s*[-*]?\s*\**(sources?|length|timestamps|who seems present|source|correction|name note)\b|^>\s*\*\*(correction|name note|date uncertain)", re.I)
+# ---- 1. read every source ------------------------------------------------
+records = []
+for a in CFG["adapters"]:
+    mod = importlib.import_module("wd.adapters." + a["use"])
+    got = mod.load(KB, a)
+    for r in got:
+        r.setdefault("adapter", a["use"])
+    records += got
+    print(f"  {a['use']}: {len(got)} records")
 
+# ---- 2. validate ---------------------------------------------------------
+meta = {r["id"]: r["value"] for r in records if r["type"] == "meta"}
+records = [r for r in records if r["type"] != "meta"]
+for r in records:
+    where = r.get("src") or r["adapter"]
+    if r["channel"] not in CH: sys.exit(f"{where}: unknown channel {r['channel']!r} (add it to tools/sources.json)")
+    if r["type"] == "page" and r["id"] not in CFG["pages"]: sys.exit(f"{where}: unknown page {r['id']!r} (pages: {', '.join(CFG['pages'])})")
+    if r["type"] not in ("session", "page"): sys.exit(f"{where}: unknown record type {r['type']!r}")
+private = [r for r in records if not CH[r["channel"]].get("public")]
+records = [r for r in records if CH[r["channel"]].get("public")]
 
-FIXUPS = [
-    (r"Family name per \w+ \(2026-11-13, \"I think\"\); the notes write \"Neverwinter\", and in play it's heard as \"Neverember\"\.",
-     "Family name as the players recall it; the notes also write \"Neverwinter\"."),
-    (r"\s*\[(?:heard|Heard)\b[^\]]*\]", ""), (r"\s*\((?:heard|Heard|also heard)\b[^)]*\)", ""),
-    (r"\s*\[\"[^\]]*\"(?:, \d{2}:\d{2}:\d{2})?\]", ""),            # ["player's take"]
-    (r"\s*\((?:see|See) Uncertain\)", ""),
-    (r";?\s*see `[^`]+`", ""), (r" \(including the Christmas/Santa one-shot, out of scope\)", " (including a Christmas one-shot)"), (r"\s*\*\(uncertain\)\*", " (uncertain)"),
-    (r"\s*\((?:\d{2}:\d{2}:\d{2})[^)]*\)", ""),                      # (00:13:29–00:13:32)
-    (r"\b\d{2}:\d{2}:\d{2}(?:\s*[–-]\s*\d{2}:\d{2}:\d{2})?", ""),     # stray timestamps
-    (r"\(\s*[,;]?\s*\)", ""), (r"\[\s*[,;]?\s*\]", ""), (r"(?:,\s*){2,}", ", "), (r"\s+([,.;])", r"\1"),
-    (r"\|\s*,\s*", "| "),
-]
-
-
-def scrub(t):
-    for a, b in FIXUPS[:1] + PEOPLE + FIXUPS[1:]:
-        t = re.sub(a, b, t)
-    return t
-
-
-# ---- tiny markdown -> html ----------------------------------------------
-def inline(s):
-    s = html.escape(s, quote=False)
-    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
-    s = re.sub(r"(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"<i>\1</i>", s)
-    s = re.sub(r"~~(.+?)~~", r"<s>\1</s>", s)
-    s = re.sub(r"\[([^\]]+)\]\((?:\.\./)?sessions/(\d{4}-\d{2}-\d{2})\.md\)", r'<a href="#s-\2">\1</a>', s)
-    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)  # other relative links -> text
-    # citations -> session links:  [ON 2025-06-12], [TX 2026-10-29 01:36:19], [ON 2025-10-16; 2026-01-02]
-    def cite(m):
-        body = m.group(1)
-        body = re.sub(r"(\d{4}-\d{2}-\d{2})", r'<a href="#s-\1">\1</a>', body)
-        body = re.sub(r"\b(\d{2}:\d{2}:\d{2})\b", "", body)
-        body = re.sub(r"\bTX\b", "session", body).replace("ON ", "notes ").replace("AQ", "quest list")
-        return f'<span class="cite">[{re.sub(r"\s+", " ", body).strip(" ,;")}]</span>'
-    s = re.sub(r"\[((?:ON|TX|AQ|chat)\b[^\]]*)\]", cite, s)
-    s = re.sub(r"\b(?:ON|TX) (\d{4}-\d{2}-\d{2})", r'<a href="#s-\1">\1</a>', s)  # bare refs in table cells
-    # any other bare date that is a known session -> link (skip ones already inside a link)
-    s = re.sub(r'(<a [^>]*>.*?</a>)|\b(\d{4}-\d{2}-\d{2})\b',
-               lambda m: m.group(1) or (f'<a href="#s-{m.group(2)}">{m.group(2)}</a>' if m.group(2) in SESSION_DATES else m.group(2)), s)
-    s = re.sub(r"\[(\d{2}:\d{2}:\d{2}(?:[–-]\d{2}:\d{2}:\d{2})?(?:, \d{2}:\d{2}:\d{2})*)\]", "", s)  # bare timestamps
-    return s
+# ---- 3. render through the shared privacy pipeline ----------------------
+render.configure(KB, {r["id"] for r in records if r["type"] == "session"})
+key = lambda r: (RANK[r["channel"]], r.get("order", 0))
 
 
-def md(text):
-    out, lines, i = [], text.splitlines(), 0
-    def para(buf):
-        if buf: out.append("<p>" + inline(" ".join(buf)) + "</p>")
-    buf = []
-    while i < len(lines):
-        ln = lines[i]
-        if not ln.strip():
-            para(buf); buf = []; i += 1; continue
-        m = re.match(r"^(#{1,5})\s+(.*)", ln)
-        if m:
-            para(buf); buf = []
-            lvl = min(len(m.group(1)) + 1, 5)
-            out.append(f"<h{lvl}>{inline(m.group(2))}</h{lvl}>"); i += 1; continue
-        if ln.startswith("|"):
-            para(buf); buf = []
-            rows = []
-            while i < len(lines) and lines[i].startswith("|"):
-                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")]); i += 1
-            head, body = rows[0], [r for r in rows[1:] if not re.match(r"^:?-{2,}", r[0] or "--")]
-            out.append('<div class="tbl"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body) + "</tbody></table></div>")
-            continue
-        if ln.startswith(">"):
-            para(buf); buf = []
-            q = []
-            while i < len(lines) and lines[i].startswith(">"):
-                q.append(lines[i].lstrip("> ").rstrip()); i += 1
-            out.append("<blockquote>" + inline(" ".join(q)) + "</blockquote>"); continue
-        if re.match(r"^\s*([-*]|\d+[.)]|[a-z][.)]|[ivx]+[.)])\s+", ln):
-            para(buf); buf = []
-            stack = []  # (indent, tag)
-            while i < len(lines) and (re.match(r"^\s*([-*]|\d+[.)]|[a-z][.)]|[ivx]+[.)])\s+", lines[i]) or (lines[i].startswith("  ") and lines[i].strip() and stack)):
-                l = lines[i]
-                m2 = re.match(r"^(\s*)([-*]|\d+[.)]|[a-z][.)]|[ivx]+[.)])\s+(.*)", l)
-                if not m2:  # continuation line
-                    out[-1] = out[-1][:-5] + " " + inline(l.strip()) + "</li>"; i += 1; continue
-                ind, mark, txt = len(m2.group(1)), m2.group(2), m2.group(3)
-                tag = "ol" if re.match(r"\d", mark) else "ul"
-                while stack and stack[-1][0] > ind:
-                    out.append(f"</{stack.pop()[1]}>")
-                if not stack or stack[-1][0] < ind:
-                    if stack and out[-1].endswith("</li>"):
-                        out[-1] = out[-1][:-5]
-                        stack.append((ind, tag + "|li"))
-                    else:
-                        stack.append((ind, tag))
-                    out.append(f"<{tag}>")
-                out.append("<li>" + inline(txt) + "</li>"); i += 1
-            while stack:
-                ind, tag = stack.pop()
-                if tag.endswith("|li"):
-                    out.append(f"</{tag[:2]}></li>")
-                else:
-                    out.append(f"</{tag}>")
-            continue
-        buf.append(ln.strip()); i += 1
-    para(buf)
-    return "\n".join(out)
+def part(r):
+    html = r["html"] if "html" in r else render.md(render.clean(r["md"], keep_head=True))
+    p = {"ch": r["channel"], "html": html}
+    if r.get("title"): p["title"] = render.scrub(r["title"])
+    return p
 
 
-# ---- section helpers -----------------------------------------------------
-def sections(text):
-    """Split on '## ' headings -> list of (title, body)."""
-    parts = re.split(r"^## +(.*)$", text, flags=re.M)
-    res = [("", parts[0])]
-    for k in range(1, len(parts), 2):
-        res.append((parts[k].strip(), parts[k + 1]))
-    return res
+pages = {}
+for r in sorted((r for r in records if r["type"] == "page"), key=key):
+    pages.setdefault(r["id"], []).append(part(r))
 
+by_day = {}
+for r in records:
+    if r["type"] == "session": by_day.setdefault(r["id"], []).append(r)
+sessions = []
+for d in sorted(by_day, reverse=True):
+    rs = sorted(by_day[d], key=key)
+    summ = next((r["summary"] for r in rs if r.get("summary")), "")
+    summ = render.scrub(summ)
+    parts = [part(r) for r in rs if (r.get("md") or "").strip() or r.get("html")]
+    sessions.append({
+        "d": d, "day": datetime.date.fromisoformat(d).strftime("%a"),
+        "full": any(CH[p["ch"]].get("recap") for p in parts), "sum": render.md(summ), "parts": parts,
+        "empty": summ.strip("() ").startswith("no notes") or summ.startswith("(one-letter"),
+    })
 
-def clean(text, keep_head=False):
-    keep = []
-    for title, body in sections(text):
-        if not title:
-            if keep_head: keep.append(body)
-            continue
-        if DROP_SECTIONS.match(title):
-            continue
-        keep.append(f"## {title}\n{body}")
-    t = "\n".join(keep)
-    t = "\n".join(l for l in t.splitlines() if not DROP_LINES.match(l))
-    return scrub(t)
+used = {p["ch"] for ps in pages.values() for p in ps} | {p["ch"] for s in sessions for p in s["parts"]}
+channels = [{k: c[k] for k in ("id", "label", "desc", "recap") if k in c} for c in CFG["channels"] if c["id"] in used]
+data = {"schema": SCHEMA, "asof": meta.get("asof", ""), "channels": channels, "pages": pages, "sessions": sessions}
 
-
-def read(p):
-    return (KB / p).read_text(encoding="utf-8")
-
-
-# ---- STATE (overview) ----------------------------------------------------
-state = read("STATE.md")
-ov = []
-for title, body in sections(state):
-    if title.lower().startswith(("where the party", "party", "active quests", "resolved recently")):
-        body = "\n".join(l for l in body.splitlines() if not re.search(r"\*\*DM:\*\*", l))
-        ov.append(f"## {title}\n{body}")
-    if title.lower().startswith("timeline"):
-        timeline = scrub(body)
-overview = md(scrub("\n".join(ov)))
-asof = re.search(r"As of \*\*(.+?)\*\*", state).group(1)
-
-# ---- party ---------------------------------------------------------------
-roster = read("party/roster.md")
-rows = re.findall(r"^\| (?!Character|---)(.+)\|$", roster, re.M)
-party_rows = []
-for r in rows:
-    c = [x.strip() for x in r.split("|")]
-    party_rows.append("| " + " | ".join(c[:4]) + " |")
-cor_note = "*The travelling \"Cor Vulor\" was unmasked as the impostor Darinox on 2026-10-29; the real Cor is missing.*"
-party_md = "| Character | Level | Race | Class |\n|---|---|---|---|\n" + "\n".join(party_rows).replace("~~Cor Vulor~~", "Cor Vulor *(see note)*") + "\n\n" + cor_note + "\n\n"
-for title, body in sections(roster):
-    if title.lower().startswith(("changes from", "as stated in play")):
-        party_md += f"## {title.replace('(see those `sessions/` files)', '').replace(' (full detail with timestamps: `sessions/2026-11-12.md` > Character notes)', '')}\n{body}\n"
-party = md(scrub(party_md))
-
-# ---- world ---------------------------------------------------------------
-def world(name):
-    t = read(f"world/{name}.md")
-    t = re.sub(r"^# .*\n", "", t)
-    t = re.sub(r"^Citations as in.*$|^Citations: .*$", "", t, flags=re.M)
-    t = re.sub(r"`(npcs|factions)\.md`", lambda m: "the " + {"npcs": "NPCs", "factions": "Factions"}[m.group(1)] + " tab", t).replace("`sessions/`", "the Sessions tab")
-    return md(clean(t, keep_head=True))
-worldd = {k: world(k) for k in ("overview", "diary", "legend", "factions", "npcs", "places", "items", "lore")}
-# Sketch map (original drawing, kept in the notes as world/map.svg) is inlined so it follows the site theme.
-worldd["map"] = re.sub(r"<!--.*?-->\s*", "", read("world/map.svg"), flags=re.S).strip()
-
-# ---- sessions ------------------------------------------------------------
-sess = []
-for f in sorted((KB / "sessions").glob("20*.md"), reverse=True):
-    t = f.read_text(encoding="utf-8")
-    d = f.stem
-    rich = "## Summary" in t
-    summ = re.search(r"\*\*Summary:\*\*\s*(.+)", t)
-    if rich:
-        s = re.search(r"## Summary\n(.+?)(?:\n## |\Z)", t, re.S).group(1).strip()
-        summary = scrub(s)
-    else:
-        summary = scrub(summ.group(1)) if summ else ""
-    body = clean(re.sub(r"^# .*\n", "", t))
-    body = re.sub(r"^\*\*Summary:\*\*.*$", "", body, flags=re.M)
-    body = re.sub(r"^## Summary\n.+?(?=^## |\Z)", "", body, flags=re.M | re.S)
-    body = re.sub(r"^## Notes \([^)]*OneNote\)", "## Notes", body, flags=re.M)
-    import datetime
-    dt = datetime.date.fromisoformat(d)
-    sess.append({"d": d, "day": dt.strftime("%a"), "full": rich, "sum": md(summary), "body": md(body),
-                 "empty": summary.strip("() ").startswith("no notes") or summary.startswith("(one-letter")})
-
-data = {"asof": asof, "overview": overview, "timeline": md(timeline), "party": party, "world": worldd, "sessions": sess}
+# ---- 4. privacy gate and write ------------------------------------------
 js = "window.WD = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
-bad = sorted(set(m.group(0) for m in BLOCK.finditer(re.sub(r"<[^>]+>", " ", js))))
+bad = render.blocked(js)
 if bad:
     print("BLOCKED words in output:", bad)
-    for m in list(BLOCK.finditer(js))[:12]:
-        print("  ...", js[max(0, m.start() - 70):m.end() + 40].replace("\n", " "))
     sys.exit(1)
-OUT.write_text(js, encoding="utf-8")
-print(f"wrote {OUT} ({len(js)//1024} KB): {len(sess)} sessions, {sum(s['full'] for s in sess)} full recaps")
+per_ch = {}
+for s in sessions:
+    for p in s["parts"]: per_ch[p["ch"]] = per_ch.get(p["ch"], 0) + 1
+summary = (f"{len(sessions)} sessions ({sum(s['full'] for s in sessions)} full recaps), {len(pages)} pages; "
+           f"session parts by channel: {', '.join(f'{k} {v}' for k, v in sorted(per_ch.items(), key=lambda kv: RANK[kv[0]]))}; "
+           f"{len(private)} private records left out")
+if args.check:
+    print(f"check OK ({len(js) // 1024} KB, not written): {summary}")
+else:
+    OUT.write_text(js, encoding="utf-8")
+    print(f"wrote {OUT} ({len(js) // 1024} KB): {summary}")

@@ -1,0 +1,17 @@
+{
+  "_doc": "Where the journal's content comes from. channels: every kind of source a part can be tagged with (display order = list order; public:false never leaves the build). adapters: the readers that run, in order (tools/wd/adapters/<use>.py). See README 'Sources and channels'.",
+  "channels": [
+    {"id": "recording", "label": "Recording recap", "desc": "Written up from the session recording", "public": true, "recap": true},
+    {"id": "kb", "label": "Campaign notes", "desc": "The players' running notes, drawn from every source", "public": true},
+    {"id": "onenote", "label": "Table notes", "desc": "Notes taken at the table", "public": true},
+    {"id": "dm", "label": "From the DM", "desc": "Handouts, maps and recaps the DM shared", "public": true},
+    {"id": "ddb", "label": "D&D Beyond", "desc": "From the party's D&D Beyond campaign", "public": true},
+    {"id": "player", "label": "Player write-up", "desc": "A player's own account", "public": true},
+    {"id": "chat", "label": "Group chat", "desc": "The group chat (private, never published)", "public": false}
+  ],
+  "adapters": [
+    {"use": "kb"},
+    {"use": "feeds", "path": "feeds"}
+  ],
+  "pages": ["overview", "now", "diary", "legend", "party", "npcs", "places", "map", "factions", "items", "lore", "timeline"]
+}

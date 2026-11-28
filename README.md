@@ -8,10 +8,19 @@ Live: https://wernercd.github.io/dnd-winterdeep/ (static site in `site/`, deploy
 `site/data.js` is generated from the private campaign notes kept outside this repo:
 
 ```
-python tools/build_data.py --kb <path to the private notes>
+python tools/build_data.py --kb <path to the private notes>      # --check validates without writing
 ```
 
 The build publishes campaign content only. It replaces players with their characters and leaves out session recordings, transcripts, quotes and chat. If any blocked word gets through, it stops with an error. Add a change-log entry in `site/changes.html` for each update.
+
+## Sources and channels (data is separate from display)
+- **Sources** are read by adapters in `tools/wd/adapters/` (listed in `tools/sources.json`):
+  - `kb`: the notes themselves (state, roster, world pages, sketch map, session files). A session file is split by channel: the recording recap, the table notes and the group chat.
+  - `feeds`: drop-in markdown files under `<notes>/feeds/`, each with a small `channel:` / `target:` header (see `tools/wd/adapters/feeds.py`). Use one to add a DM handout, a D&D Beyond export or a player's write-up to a session or page, or to start a session that has no other notes. No code needed.
+  - A new kind of reader is a new module with `load(kb, opts) -> records` (contract in `tools/wd/adapters/__init__.py`) plus a line in `sources.json`.
+- **Channels** (`sources.json`) label where each piece came from. `public: false` channels (group chat) never leave the build.
+- **The build** (`tools/build_data.py`) merges records, so several channels can add to one session or page. Every record goes through the same privacy scrub and markdown renderer (`tools/wd/render.py`), and the result is checked for blocked words.
+- **The display** (`site/app.js`) only decides how it looks. It reads `window.WD` (schema 2: `pages{tab: [part]}`, `sessions[{..., parts}]`, `part = {ch, title?, html}`). When a tab has more than one channel, each part shows its source and a "Show:" row lets readers hide sources (remembered in this browser).
 
 Part of the D&D Toolbox and follows its shared conventions (`WernerCD/dnd`, `STYLE.md`).
 

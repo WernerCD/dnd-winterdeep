@@ -105,7 +105,7 @@ td { color: var(--ink-2); min-width: 9ch; }
 .sess { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; background: var(--bg); }
 .sess.full { border-color: var(--gold); }
 .sess.empty { opacity: .65; }
-.sess > summary { cursor: pointer; padding: 10px 14px; display: grid; grid-template-columns: auto auto 1fr; gap: 4px 10px; align-items: baseline; list-style: none; }
+.sess > summary { cursor: pointer; padding: 10px 14px; display: grid; grid-template-columns: auto auto auto 1fr; gap: 4px 10px; align-items: baseline; list-style: none; }
 .sess > summary::-webkit-details-marker { display: none; }
 .sess > summary::before { content: "\25B8"; color: var(--muted); grid-row: 1; }
 .sess[open] > summary::before { content: "\25BE"; }
@@ -191,3 +191,20 @@ td { color: var(--ink-2); min-width: 9ch; }
 .change-day li b { color: var(--ink); }
 @media (max-width: 480px) { .hub-nav { gap: 10px; } .tagline { font-size: .85rem; } }
 /* === end dnd-shared v1.1 === */
+
+/* sources and channels (app.js): each part of a page or session is tagged with the channel it came from */
+.part + .part { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.prose .ch-label { margin: 10px 0 2px; font-size: .74rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; display: inline-block; }
+.ch-dot[data-ch="recording"] { background: var(--gold); }
+.ch-dot[data-ch="onenote"], .ch-dot[data-ch="kb"] { background: var(--accent); }
+.ch-dot[data-ch="dm"] { background: var(--warn); }
+.ch-dot[data-ch="ddb"] { background: var(--ink-2); }
+.ch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.ch-lead { font-size: .85rem; color: var(--muted); margin-right: 2px; }
+.ch-btn { font: inherit; font-size: .85rem; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ch-btn[aria-pressed="false"] { color: var(--muted); background: transparent; text-decoration: line-through; }
+.ch-btn[aria-pressed="false"] .ch-dot { opacity: .35; }
+.ch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sess .pill.alt { color: var(--accent); border-color: var(--accent); }
+@media print { .ch-bar { display: none; } }
