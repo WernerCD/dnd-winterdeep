@@ -29,6 +29,7 @@ for name in ("index.html", "changes.html", "404.html"):
     if name != "404.html" and 'name="description"' not in s: err(f"{name}: no meta description")
     for need in ('class="wrap hub-bar"', 'class="site-footer"', "localStorage.getItem('dnd.theme')", "theme.js?v=dev"):
         if need not in s: err(f"{name}: missing {need}")
+    if 'data-site="dnd-winterdeep"' not in s: err(f"{name}: <html> has no data-site=\"dnd-winterdeep\" (STYLE 6m)")
     if name != "404.html" and "version.js?v=dev" not in s: err(f"{name}: missing the update notice (version.js)")
     for ref in re.findall(r'(?:src|href)="([^"#:]+?)(?:\?[^"]*)?"', s):
         if ref.startswith("//"): continue
