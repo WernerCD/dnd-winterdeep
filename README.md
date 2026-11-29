@@ -13,6 +13,8 @@ python tools/build_data.py --kb <path to the private notes>      # --check valid
 
 The build publishes campaign content only. It replaces players with their characters and leaves out session recordings, transcripts, quotes and chat. If any blocked word gets through, it stops with an error. Add a change-log entry in `site/changes.html` for each update.
 
+Then run `python tools/check_site.py`. CI runs it before every deploy, because CI can't rebuild `data.js`: the notes never leave the PC. It checks the pages (index, changes, 404), and that `data.js` is the generated file, carries only public channels (never `chat`) and contains no local file paths or unrendered links to notes files.
+
 ## Sources and channels (data is separate from display)
 - **Sources** are read by adapters in `tools/wd/adapters/` (listed in `tools/sources.json`):
   - `kb`: the notes themselves (state, roster, world pages, sketch map, session files). A session file is split by channel: the recording recap, the table notes and the group chat.
