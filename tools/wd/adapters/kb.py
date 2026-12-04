@@ -33,13 +33,14 @@ def load(kb, opts):
     # ---- party roster
     roster = read("party/roster.md")
     rows = []
-    for r in re.findall(r"^\| (?!Character|---)(.+)\|$", roster, re.M):
+    first_table = roster.split("\n## ", 1)[0]                # the active party only; later tables are their own sections
+    for r in re.findall(r"^\| (?!Character|---)(.+)\|$", first_table, re.M):
         c = [x.strip() for x in r.split("|")]
         rows.append("| " + " | ".join(c[:4]) + " |")
     cor = "*The travelling \"Cor Vulor\" was unmasked as the impostor Darinox on 2026-10-29; the real Cor is missing.*"
     party = "| Character | Level | Race | Class |\n|---|---|---|---|\n" + "\n".join(rows).replace("~~Cor Vulor~~", "Cor Vulor *(see note)*") + "\n\n" + cor + "\n\n"
     for title, body in sections(roster):
-        if title.lower().startswith(("changes from", "as stated in play")):
+        if title.lower().startswith(("other characters", "changes from", "as stated in play")):
             party += f"## {title.replace('(see those `sessions/` files)', '').replace(' (full detail with timestamps: `sessions/2026-11-12.md` > Character notes)', '')}\n{body}\n"
     out.append({"type": "page", "id": "party", "channel": "kb", "md": party})
 
