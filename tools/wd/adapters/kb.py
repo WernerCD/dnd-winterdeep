@@ -49,7 +49,7 @@ def load(kb, opts):
         t = read(f"world/{name}.md")
         t = re.sub(r"^# .*\n", "", t)
         t = re.sub(r"^Citations as in.*$|^Citations: .*$", "", t, flags=re.M)
-        t = re.sub(r"`(npcs|factions)\.md`", lambda m: "the " + {"npcs": "NPCs", "factions": "Factions"}[m.group(1)] + " tab", t).replace("`sessions/`", "the Sessions tab")
+        t = re.sub(r"`(npcs|factions)\.md`", lambda m: "the " + {"npcs": "NPCs", "factions": "Factions"}[m.group(1)] + " tab", t).replace("`sessions/`", "the Sessions tab").replace("are in `onenote/`", "are on the Sessions tab")
         out.append({"type": "page", "id": name, "channel": "kb", "md": t})
     svg = re.sub(r"<!--.*?-->\s*", "", read("world/map.svg"), flags=re.S).strip()   # original drawing, inlined so it follows the theme
     out.append({"type": "page", "id": "map", "channel": "kb", "html": svg})
