@@ -33,7 +33,7 @@ FIXUPS = [
     (r";?\s*see `[^`]+`", ""), (r" \(including the Christmas/Santa one-shot, out of scope\)", " (including a Christmas one-shot)"), (r"\s*\*\(uncertain\)\*", " (uncertain)"),
     (r"\s*\((?:\d{2}:\d{2}:\d{2})[^)]*\)", ""),                      # (00:13:29–00:13:32)
     (r"\b\d{2}:\d{2}:\d{2}(?:\s*[–-]\s*\d{2}:\d{2}:\d{2})?", ""),     # stray timestamps
-    (r"\(\s*[,;]?\s*\)", ""), (r"\[\s*[,;]?\s*\]", ""), (r"(?:,\s*){2,}", ", "), (r"\s+([,.;])", r"\1"),
+    (r"\s*\([\s,;]*\)", ""), (r"\s*\[[\s,;]*\]", ""), (r"(?:,\s*){2,}", ", "), (r"\s+([,.;])", r"\1"), (r"(?<=\S)[ \t]+\)", ")"),   # [, ] left by removed timestamps (24 on 2026-12-04)
     (r"\|\s*,\s*", "| "),
 ]
 
@@ -89,8 +89,11 @@ def md(text):
             while i < len(lines) and lines[i].startswith("|"):
                 rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")]); i += 1
             head, body = rows[0], [r for r in rows[1:] if not re.match(r"^:?-{2,}", r[0] or "--")]
-            out.append('<div class="tbl"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body) + "</tbody></table></div>")
+            head, body = [inline(c) for c in head], [[inline(c) for c in r] for r in body]
+            # a column the scrub left empty (e.g. "Timestamp" once the times are removed) is dropped
+            keep = [j for j in range(len(head)) if not body or any(j < len(r) and re.sub(r"<[^>]+>|\s", "", r[j]) for r in body)]
+            out.append('<div class="tbl"><table><thead><tr>' + "".join(f"<th>{head[j]}</th>" for j in keep) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f"<td>{r[j] if j < len(r) else ''}</td>" for j in keep) + "</tr>" for r in body) + "</tbody></table></div>")
             continue
         if ln.startswith(">"):
             para(buf); buf = []

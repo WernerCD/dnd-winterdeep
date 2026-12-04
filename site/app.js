@@ -26,17 +26,70 @@
   function channelsIn(parts) { var s = {}; (parts || []).forEach(function (p) { s[p.ch] = true; }); return Object.keys(s); }
   function page(name) { var ps = D.pages[name] || []; return partsHTML(ps, channelsIn(ps).length > 1); }
 
+  // Sessions: two views. "Recaps" = every session, newest first, grouped by year; an open session gets section
+  // jumps at the top and older/newer buttons at the bottom. "Story so far" = one line per session, oldest first,
+  // for catching up before a game. The view is kept in this browser (wd.sessView).
+  var VKEY = 'wd.sessView', sview = 'recaps';
+  try { if (localStorage.getItem(VKEY) === 'story') sview = 'story'; } catch (e) { /* storage blocked */ }
+  var plain = function (h) { return String(h).replace(/<\/?p>/g, ''); };
+  function slug(t) { return t.toLowerCase().replace(/&amp;/g, 'and').replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function sessBody(s, i, multi) {
+    var body = partsHTML(s.parts, multi), jumps = [], seen = {};
+    body = body.replace(/<h3>([\s\S]*?)<\/h3>/g, function (m, t) {   // give each section heading an id to jump to
+      var id = 's-' + s.d + '-' + slug(t); while (seen[id]) id += '-2'; seen[id] = 1;
+      jumps.push('<a href="#' + id + '" data-jump="' + id + '">' + t.replace(/<[^>]+>/g, '').replace(/(,| and | \/ ).*$/, '').replace(/ notes$/, '') + '</a>');
+      return '<h3 id="' + id + '">' + t + '</h3>';
+    });
+    var older = D.sessions[i + 1], newer = D.sessions[i - 1];
+    var step = function (o, cls, txt) { return o ? '<a class="step ' + cls + '" href="#s-' + o.d + '">' + txt.replace('%', o.day + ' ' + o.d) + '</a>' : '<span class="step ' + cls + '"></span>'; };
+    return (jumps.length > 2 ? '<nav class="jumps" aria-label="In this session">' + jumps.join('') + '</nav>' : '') + body +
+      '<nav class="steps" aria-label="Other sessions">' + step(older, 'prev', '← Older: %') + step(newer, 'next', 'Newer: % →') + '</nav>';
+  }
   function sessionsHTML() {
     var multi = channelsIn([].concat.apply([], D.sessions.map(function (s) { return s.parts; }))).length > 1;
-    return '<p class="lede">' + D.sessions.length + ' sessions, newest first. The ' + D.sessions.filter(function (s) { return s.full; }).length + ' latest have full write-ups from the recordings; older ones come from the players’ notes.</p>' +
-      D.sessions.map(function (s) {
-        var chs = channelsIn(s.parts);
+    var full = D.sessions.filter(function (s) { return s.full; }).length;
+    var head = '<div class="sess-head"><p class="lede">' + D.sessions.length + ' sessions. The ' + full + ' latest have full write-ups from the recordings; older ones come from the players’ notes.</p>' +
+      '<div class="seg" role="group" aria-label="Sessions view">' +
+      '<button type="button" data-view="recaps" aria-pressed="' + (sview === 'recaps') + '">Recaps</button>' +
+      '<button type="button" data-view="story" aria-pressed="' + (sview === 'story') + '">Story so far</button></div></div>';
+    var years = {}, order = [];
+    D.sessions.forEach(function (s, i) { var y = s.d.slice(0, 4); if (!years[y]) { years[y] = []; order.push(y); } years[y].push(i); });
+    if (sview === 'story') {
+      return head + '<p class="story-intro">One line per session, oldest first. Pick a date to read that session.</p>' +
+        order.slice().reverse().map(function (y) {
+          return '<h2 class="year">' + y + '</h2><ol class="story">' + years[y].slice().reverse().map(function (i) {
+            var s = D.sessions[i];
+            return '<li class="' + (s.empty ? 'empty' : '') + '"><a href="#s-' + s.d + '">' + s.day + ' ' + s.d + '</a>' + (s.full ? ' <span class="pill">Full recap</span>' : '') +
+              '<span class="sum">' + plain(s.sum) + '</span></li>';
+          }).join('') + '</ol>';
+        }).join('');
+    }
+    return head + order.map(function (y) {
+      return '<h2 class="year">' + y + ' <span>' + years[y].length + ' session' + (years[y].length === 1 ? '' : 's') + '</span></h2>' + years[y].map(function (i) {
+        var s = D.sessions[i], chs = channelsIn(s.parts);
         return '<details class="sess' + (s.full ? ' full' : '') + (s.empty ? ' empty' : '') + '" id="s-' + s.d + '" data-chs="' + esc(chs.join(' ')) + '">' +
           '<summary><span class="date">' + s.day + ' ' + s.d + '</span>' + (s.full ? '<span class="pill">Full recap</span>' : '') +
           (chs.length > 1 ? '<span class="pill alt">' + chs.length + ' sources</span>' : '') +
-          '<span class="sum">' + s.sum.replace(/<\/?p>/g, '') + '</span></summary><div class="body">' + partsHTML(s.parts, multi) + '</div></details>';
+          '<span class="sum">' + plain(s.sum) + '</span></summary><div class="body">' + sessBody(s, i, multi) + '</div></details>';
       }).join('');
+    }).join('');
   }
+  panel.addEventListener('click', function (e) {
+    var v = e.target.closest('[data-view]');
+    if (v) {
+      sview = v.dataset.view; try { localStorage.setItem(VKEY, sview); } catch (err) { /* storage blocked */ }
+      show('sessions', true); var nb = panel.querySelector('[data-view="' + sview + '"]'); if (nb) nb.focus(); return;
+    }
+    var j = e.target.closest('[data-jump]');
+    if (j) { e.preventDefault(); var t = document.getElementById(j.dataset.jump); if (t) { t.scrollIntoView({ block: 'start' }); history.replaceState(null, '', '#' + j.dataset.jump); } }
+  });
+  // Opening a session by hand puts it in the address bar, so the link can be shared.
+  panel.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d.matches || !d.matches('details.sess')) return;
+    if (d.open && !q.value && location.hash.indexOf('#' + d.id) !== 0) history.replaceState(null, '', '#' + d.id);
+    else if (!d.open && location.hash === '#' + d.id) history.replaceState(null, '', '#sessions');
+    if (!q.value) d.dataset.keep = d.open ? '1' : '';
+  }, true);
   var render = {
     sessions: sessionsHTML,
     places: function () {
@@ -83,7 +136,7 @@
   // A session counts as a hit only on the sources being shown.
   function filter() {
     var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), any = false;
-    var units = panel.querySelectorAll('details.sess, tbody tr, .prose > .part > ul > li, .prose > .part > ol > li, .prose > .part > p:not(.ch-label), .prose > .part > blockquote');
+    var units = panel.querySelectorAll('details.sess, .story > li, tbody tr, .prose > .part > ul > li, .prose > .part > ol > li, .prose > .part > p:not(.ch-label), .prose > .part > blockquote');
     units.forEach(function (el) {
       var text = el.tagName === 'DETAILS' ? Array.prototype.map.call(el.querySelectorAll('summary, .part:not([hidden])'), function (x) { return x.textContent; }).join(' ') : el.textContent;
       var hit = words.every(function (w) { return text.toLowerCase().indexOf(w) >= 0; });
@@ -103,10 +156,18 @@
   // Citation links (#s-YYYY-MM-DD) open that session.
   function route() {
     var h = location.hash.slice(1);
-    if (/^s-\d{4}-\d{2}-\d{2}$/.test(h)) {
+    var m = /^(s-\d{4}-\d{2}-\d{2})(-[a-z0-9-]+)?$/.exec(h);   // a session, or a section inside one
+    if (m) {
+      sview = 'recaps';   // a session link always shows Recaps (the saved view is left alone)
       show('sessions');
-      var el = document.getElementById(h);
-      if (el) { el.open = true; el.dataset.keep = '1'; el.scrollIntoView({ block: 'start' }); }
+      var el = document.getElementById(m[1]);
+      if (el) {
+        el.dataset.keep = '1'; el.open = true;
+        var target = document.getElementById(h) || el;
+        target.scrollIntoView({ block: 'start' });
+        requestAnimationFrame(function () { target.scrollIntoView({ block: 'start' }); });   // again once the opened body has laid out
+        var sm = el.querySelector('summary'); if (sm && !m[2]) sm.focus({ preventScroll: true });
+      }
       return;
     }
     show(h || 'overview');

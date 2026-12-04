@@ -65,7 +65,9 @@ else:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(s.get("d", ""))): err(f"data.js: session with bad date {s.get('d')!r}")
     html = " ".join(p.get("html", "") for p in parts)
     for bad, why in ((r"\]\((?!https?:)[^)]+\.md\)", "an unrendered markdown link to a notes file"),
-                     (r"\b[A-Z]:\\[A-Za-z]", "a Windows file path"), (r"/share/|/home/|\\Users\\", "a local file path")):
+                     (r"\b[A-Z]:\\[A-Za-z]", "a Windows file path"), (r"/share/|/home/|\\Users\\", "a local file path"),
+                     (r"\[[\s,;]*\]", "an empty citation like [, ] (left by removed timestamps)"),
+                     (r"<th>Timestamps?</th>", "an empty Timestamp column (render.py drops it)")):
         if re.search(bad, html): err(f"data.js: contains {why}")
     if not errors: note = f"{len(wd.get('sessions', []))} sessions, {len(parts)} parts, channels {', '.join(sorted(listed))}"
 
