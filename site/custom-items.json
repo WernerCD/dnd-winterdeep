@@ -1,0 +1,249 @@
+{
+ "_doc": "Winterdeep campaign homebrew items, generated from the campaign notes by tools/custom_items.py -- do not edit. Summaries are original paraphrases; the items are the campaign DM's own creations.",
+ "campaign": "Winterdeep",
+ "updated": "2026-12-04",
+ "origin": "https://wernercd.github.io/dnd-winterdeep/",
+ "license": "campaign-homebrew",
+ "items": [
+  {
+   "id": "branch-of-the-four-seasons",
+   "name": "Branch of the Four Seasons",
+   "type": "Weapon (staff)",
+   "rarity": "Varies",
+   "attunement": true,
+   "holder": "Branch",
+   "summary": "A plain staff whose magic follows the seasons: after each long rest a d4 sets it to spring, summer, autumn or winter, and its powers change with it.",
+   "first_seen": ""
+  },
+  {
+   "id": "hallowed-beast-mask",
+   "name": "Hallowed Beast Mask",
+   "type": "Wondrous item",
+   "rarity": "Legendary",
+   "attunement": true,
+   "holder": "Branch",
+   "summary": "A mask carved from an animal skull. Wild Shape can take a skeletal, undead version of the beast; changing back lets out a frightening wail (Wisdom save, 15 ft).",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "drop-of-healing",
+   "name": "Drop of healing",
+   "type": "Potion",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Branch",
+   "summary": "A single drop that heals 1d4 + 2.",
+   "first_seen": ""
+  },
+  {
+   "id": "chaos-seed",
+   "name": "Chaos Seed",
+   "type": "Wondrous item",
+   "rarity": "Artifact",
+   "attunement": false,
+   "holder": "Edothwyn",
+   "summary": "A rare, half-crystallised knot of pure chaos from Limbo that seems to breathe and keeps changing colour. Edothwyn keeps his when his other gear went to the party.",
+   "first_seen": ""
+  },
+  {
+   "id": "cursewood-arm",
+   "name": "Cursewood arm",
+   "type": "Curse / body part",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Edothwyn",
+   "summary": "The cursed wooden arm Edothwyn came back with when he was revived with cursewood, with a hint of the Shadowfell; it carved the statue his fey godmother speaks through.",
+   "first_seen": "2026-10-29"
+  },
+  {
+   "id": "potion-of-navigation",
+   "name": "Potion of navigation",
+   "type": "Potion",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Edothwyn",
+   "summary": "The drinker can't get lost and knows which way to go.",
+   "first_seen": ""
+  },
+  {
+   "id": "dimensional-doors",
+   "name": "Dimensional Doors",
+   "type": "Wondrous item",
+   "rarity": "Very rare",
+   "attunement": false,
+   "holder": "Party (on Edrik's sheet)",
+   "summary": "A pair of tiny doors, one red and one blue, on an amulet. Hung up, they open a portal to a familiar place up to 500 ft away; once per day, and a full cycle takes two turns.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "cobalt-star",
+   "name": "Cobalt Star",
+   "type": "Weapon (morningstar)",
+   "rarity": "Legendary",
+   "attunement": true,
+   "holder": "Edrik",
+   "summary": "A morningstar of cobalt with lightning arcing between its spikes: +1d6 lightning damage on a hit, and it can be set off as a 20-ft lightning burst that its wielder resists that turn.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "light-mace",
+   "name": "Light Mace",
+   "type": "Weapon (mace)",
+   "rarity": "Varies",
+   "attunement": true,
+   "holder": "Edrik",
+   "summary": "A mace whose head is a small arch of pooled faith that takes whatever shape the wielder chooses.",
+   "first_seen": ""
+  },
+  {
+   "id": "devils-details-eye-patch",
+   "name": "Devil's Details Eye Patch",
+   "type": "Wondrous item",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Edrik",
+   "summary": "On command, once per dawn as a bonus action: darkvision for an hour, or 60 more feet of it.",
+   "first_seen": "2026-04-23"
+  },
+  {
+   "id": "battle-tax",
+   "name": "Battle Tax",
+   "type": "Weapon (battleaxe)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Party pack (Edrik's old weapon)",
+   "summary": "A golden +1 battleaxe that pays out gold on a natural 20.",
+   "first_seen": "2026-04-23"
+  },
+  {
+   "id": "traitors-shield",
+   "name": "Traitor's Shield",
+   "type": "Armor (shield)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Party pack",
+   "summary": "In the party pack; what it does isn't recorded in the notes yet.",
+   "first_seen": ""
+  },
+  {
+   "id": "ring-of-gestures",
+   "name": "Ring of Gestures",
+   "type": "Ring",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Party pack",
+   "summary": "In the party pack; what it does isn't recorded in the notes yet.",
+   "first_seen": ""
+  },
+  {
+   "id": "band-of-lesser-restoration",
+   "name": "Band of lesser restoration (2)",
+   "type": "Wondrous item",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Party pack",
+   "summary": "Two bracelets from the Emerald Enclave farm quest, carrying a lesser restoration.",
+   "first_seen": "2025-06-12"
+  },
+  {
+   "id": "scholars-cap",
+   "name": "Scholar's Cap (Flamboyant Hat)",
+   "type": "Wondrous item",
+   "rarity": "Uncommon",
+   "attunement": false,
+   "holder": "Party pack",
+   "summary": "A bonus to Intelligence checks and saves, and faster research.",
+   "first_seen": "2026-04-23"
+  },
+  {
+   "id": "bone-darts-necrotic",
+   "name": "Bone darts (necrotic, 4)",
+   "type": "Weapon (dart)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Party pack",
+   "summary": "Darts carved from bone that deal necrotic damage.",
+   "first_seen": ""
+  },
+  {
+   "id": "magicians-judge",
+   "name": "Magician's Judge",
+   "type": "Weapon",
+   "rarity": "Varies",
+   "attunement": true,
+   "holder": "Kahlula",
+   "summary": "Kahlula's magic weapon; its powers aren't written down yet.",
+   "first_seen": ""
+  },
+  {
+   "id": "freedom-of-mind",
+   "name": "Freedom of Mind",
+   "type": "Wondrous item",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Kahlula",
+   "summary": "One free casting of Sanctuary a day.",
+   "first_seen": ""
+  },
+  {
+   "id": "ride-the-rift-slippers",
+   "name": "Ride the Rift slippers",
+   "type": "Wondrous item",
+   "rarity": "Legendary",
+   "attunement": true,
+   "holder": "Kahlula",
+   "summary": "Bright blue slippers with lightning bolts: a 60-ft straight-line lightning dash (10d6, Dexterity save for creatures in the line, the full 60 ft every time), back on a short or long rest, and free whenever she's hit by a 3rd-level or higher lightning spell.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "rooks-sniper-rifle",
+   "name": "Rook's sniper rifle (arcane firearm)",
+   "type": "Arcane firearm",
+   "rarity": "Varies",
+   "attunement": true,
+   "holder": "Rook",
+   "summary": "Rook's artillerist focus, rebuilt by the gnomes as a sniper rifle that fits his body.",
+   "first_seen": "2026-11-28"
+  },
+  {
+   "id": "demon-bone-net",
+   "name": "Demon bone net",
+   "type": "Weapon (net)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Rook (probably)",
+   "summary": "Woven overnight from the party's demon bones: a normal net, except demons, fiends and celestials have disadvantage escaping it.",
+   "first_seen": "2026-11-28"
+  },
+  {
+   "id": "lightning-crab-meat",
+   "name": "Lightning crab meat",
+   "type": "Food",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Branch",
+   "summary": "Three or four helpings; once cooked, eating it gives temporary lightning resistance.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "shifting-hammer",
+   "name": "Shifting hammer (unnamed)",
+   "type": "Weapon (light hammer)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "",
+   "summary": "A light magic hammer that switches between bludgeoning, piercing and slashing damage.",
+   "first_seen": "2026-03-26"
+  },
+  {
+   "id": "kruel-music-box",
+   "name": "Kruel music box",
+   "type": "Artifact (story)",
+   "rarity": "Artifact",
+   "attunement": false,
+   "holder": "Unknown (the one at the tavern is a fake)",
+   "summary": "A Kruel Empire artifact said to master magic and grant wishes. The box at the tavern turned out to be a fake; where the real one is is unknown.",
+   "first_seen": "2025-06-12"
+  }
+ ]
+}
