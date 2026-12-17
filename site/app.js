@@ -95,7 +95,8 @@
     places: function () {
       var map = (D.pages.map || []).map(function (p) { return p.html; }).join('');
       return (map ? '<figure class="map-fig"><div class="map-scroll">' + map + '</div>' +
-        '<figcaption>A players’ sketch of the places in the notes, not the DM’s map and not to scale.</figcaption></figure>' : '') + page('places');
+        '<figcaption>A players’ sketch of the places in the notes, not the DM’s map and not to scale.</figcaption></figure>' : '') + page('places') +
+        ((D.pages.maps || []).length ? '<h2 id="table-maps">Maps at the table</h2>' + page('maps') : '');
     }
   };
   ['overview', 'now', 'diary', 'legend', 'party', 'npcs', 'factions', 'items', 'lore', 'timeline'].forEach(function (t) { render[t] = function () { return page(t); }; });

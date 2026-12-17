@@ -13,5 +13,5 @@
     {"use": "kb"},
     {"use": "feeds", "path": "feeds"}
   ],
-  "pages": ["overview", "now", "diary", "legend", "party", "npcs", "places", "map", "factions", "items", "lore", "timeline"]
+  "pages": ["overview", "now", "diary", "legend", "party", "npcs", "places", "map", "maps", "factions", "items", "lore", "timeline"]
 }

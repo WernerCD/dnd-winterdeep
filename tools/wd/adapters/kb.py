@@ -11,7 +11,7 @@ from ..render import sections
 RECAP = re.compile(r"^(summary|events|npcs|places|loot|quests|character notes|quotes|uncertain|conflicts)", re.I)
 NOTES = re.compile(r"^notes\b.*onenote", re.I)
 CHAT = re.compile(r"^group chat", re.I)
-WORLD = ("overview", "diary", "legend", "factions", "npcs", "places", "items", "lore")
+WORLD = ("overview", "diary", "legend", "factions", "npcs", "places", "maps", "items", "lore")
 
 
 def load(kb, opts):

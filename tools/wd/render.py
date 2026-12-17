@@ -60,9 +60,9 @@ def inline(s):
         body = m.group(1)
         body = re.sub(r"(\d{4}-\d{2}-\d{2})", r'<a href="#s-\1">\1</a>', body)
         body = re.sub(r"\b(\d{2}:\d{2}:\d{2})\b", "", body)
-        body = re.sub(r"\bTX\b", "session", body).replace("ON ", "notes ").replace("AQ", "quest list")
+        body = re.sub(r"\bTX\b", "session", body).replace("ON ", "notes ").replace("AQ", "quest list").replace("PH ", "table photo ")
         return f'<span class="cite">[{re.sub(r"\s+", " ", body).strip(" ,;")}]</span>'
-    s = re.sub(r"\[((?:ON|TX|AQ|chat)\b[^\]]*)\]", cite, s)
+    s = re.sub(r"\[((?:ON|TX|AQ|PH|chat)\b[^\]]*)\]", cite, s)
     s = re.sub(r"\b(?:ON|TX) (\d{4}-\d{2}-\d{2})", r'<a href="#s-\1">\1</a>', s)  # bare refs in table cells
     # any other bare date that is a known session -> link (skip ones already inside a link)
     s = re.sub(r'(<a [^>]*>.*?</a>)|\b(\d{4}-\d{2}-\d{2})\b',
