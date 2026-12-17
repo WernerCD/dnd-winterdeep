@@ -244,6 +244,88 @@
    "holder": "Unknown (the one at the tavern is a fake)",
    "summary": "A Kruel Empire artifact said to master magic and grant wishes. The box at the tavern turned out to be a fake; where the real one is is unknown.",
    "first_seen": "2025-06-12"
+  },
+  {
+   "id": "blessing-of-the-maw",
+   "name": "Blessing of the Maw",
+   "type": "Boon (story)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Edrik",
+   "summary": "A gift from the Maw, the living pit in the mine. It gives darkvision 60 ft (no eye patch needed) and resistance to poison damage, but leaves a hunger that must be fed. Earlier, a ration thrown in gave warmth against the caves' cold.",
+   "first_seen": "2026-12-03"
+  },
+  {
+   "id": "red-stone-of-asmodeus",
+   "name": "Red stone of Asmodeus",
+   "type": "Wondrous item (story)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Darinox (stolen)",
+   "summary": "A red crystal tied to Asmodeus. A much larger one hovered in the hands of the statue in the Cassalanters' temple; the impostor Darinox stole the party's stone when he froze time.",
+   "first_seen": "2026-10-29"
+  },
+  {
+   "id": "savras-gauntlet-symbol",
+   "name": "Savra's Gauntlet symbol",
+   "type": "Wondrous item (story)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Edrik",
+   "summary": "Savra Belabranta's seal of station in the Order of the Gauntlet, given to Edrik as proof the party acts for her.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "kahlulas-fathers-sword",
+   "name": "Kahlula's father's sword",
+   "type": "Weapon (greatsword)",
+   "rarity": "",
+   "attunement": true,
+   "holder": "Kahlula",
+   "summary": "Her family greatsword; its magic gems were lost when she was disarmed. She gave up its attunement for the Hungry Weapon.",
+   "first_seen": "2026-11-28"
+  },
+  {
+   "id": "jarlaxles-hat",
+   "name": "Jarlaxle's hat",
+   "type": "Wondrous item (story)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Jarlaxle",
+   "summary": "The drow captain's famous hat; at the tavern it holds the guests' tips.",
+   "first_seen": "2026-11-19"
+  },
+  {
+   "id": "gloves-of-weapon-snaring",
+   "name": "Gloves of Weapon Snaring",
+   "type": "Wondrous item",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Unknown",
+   "summary": "Gloves taken in the Shard Shunner fight. Their effect isn't recorded (possibly the DM's name for gloves of missile snaring).",
+   "first_seen": "2025-10-29"
+  },
+  {
+   "id": "hungry-weapon",
+   "name": "Hungry Weapon (greatsword)",
+   "type": "Weapon (greatsword)",
+   "rarity": "Uncommon",
+   "attunement": true,
+   "holder": "Kahlula",
+   "summary": "The ettin's old stick, turned into a greatsword by the Maw. It bonded to Kahlula's hand, drains life from what it hits, and must be fed or it feeds on her (she lost hit dice to it). A published item, not homebrew; the D&D Toolbox can't carry its text.",
+   "first_seen": "2026-12-10",
+   "book": "Exploring Eberron (Keith Baker Presents)"
+  },
+  {
+   "id": "ahghairons-dragonstaff",
+   "name": "Ahghairon's Dragonstaff",
+   "type": "Staff (story)",
+   "rarity": "",
+   "attunement": false,
+   "holder": "Unclear (taken from the Cassalanters' bedroom)",
+   "summary": "The \"staff of the dragon\" that lets dragons through the city's dragon ward; a Command with one charge. The Cassalanters took it from the vault dragon and the party looted it from their villa; Renard's father wants it back. A published item, not homebrew.",
+   "first_seen": "2026-10-15",
+   "book": "Waterdeep: Dragon Heist (Wizards of the Coast)"
   }
  ]
 }

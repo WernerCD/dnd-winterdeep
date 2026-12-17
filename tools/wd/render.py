@@ -53,7 +53,7 @@ def inline(s):
     s = re.sub(r"~~(.+?)~~", r"<s>\1</s>", s)
     s = re.sub(r"\[([^\]]+)\]\((?:\.\./)?sessions/(\d{4}-\d{2}-\d{2})\.md\)", r'<a href="#s-\2">\1</a>', s)
     # allowlisted targets stay links: the D&D Toolbox sites and this site's own public data files
-    s = re.sub(r"\[([^\]]+)\]\((https://wernercd\.github\.io/[\w./#?=-]*|[\w-]+\.json)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\[([^\]]+)\]\((https://wernercd\.github\.io/[\w./#?=%&;-]*|[\w-]+\.json)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\[([^\]]+)\]\((?!https://wernercd\.github\.io/)[^)]*\)", r"\1", s)  # other relative links -> text
     # citations -> session links:  [ON 2025-06-12], [TX 2026-10-29 01:36:19], [ON 2025-10-16; 2026-01-02]
     def cite(m):
